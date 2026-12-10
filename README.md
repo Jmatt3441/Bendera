@@ -61,6 +61,12 @@ Bendera/
 └── .github/workflows/build-windows.yml
 ```
 
+## Browser version (experimental)
+
+[Play Bendera in your browser](https://jmatt3441.github.io/Bendera/) — available after successful GitHub Pages deployment.
+
+The browser build uses the existing C++ gameplay with a raylib rendering/input adapter and Emscripten. The original SFML Windows build remains available. Browser compatibility and gameplay parity are not yet verified. Use a desktop browser with a keyboard; reload to restart after quitting.
+
 ## Play the Game
 
 A Windows build is produced automatically by GitHub Actions.
