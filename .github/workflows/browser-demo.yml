@@ -1,0 +1,43 @@
+name: Bendera browser demo
+on:
+  workflow_dispatch:
+  push:
+    branches: [master]
+    paths: ['web/**', 'Side Scroller/**', '.github/workflows/browser-demo.yml']
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: bendera-pages
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: mymindstorm/setup-emsdk@v14
+        with:
+          version: '3.1.56'
+      - name: Compile browser game
+        run: |
+          emcmake cmake -S web -B build-web -DCMAKE_BUILD_TYPE=Release
+          cmake --build build-web --parallel 2
+      - name: Stage game
+        run: |
+          mkdir -p site
+          cp build-web/Bendera.html site/index.html
+          cp build-web/Bendera.js build-web/Bendera.wasm build-web/Bendera.data site/
+          touch site/.nojekyll
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v4
+        id: deployment
