@@ -1,4 +1,7 @@
 #include "Game.h"
+#ifdef __EMSCRIPTEN__
+#include <emscripten.h>
+#endif
 
 #include <optional>
 #include <iostream>
@@ -229,7 +232,7 @@ void Game::run()
 {
     sf::Clock clock;
 
-    while (window.isOpen())
+    auto frame = [this, &clock]()
     {
         float deltaTime =
             clock.restart().asSeconds();
@@ -262,8 +265,28 @@ void Game::run()
             updateCamera();
         }
 
+        if (window.isOpen()) render();
+    };
+#ifdef __EMSCRIPTEN__
+    // Keep the callback and clock alive for the browser's animation loop.
+    static sf::Clock browserClock;
+    static auto browserFrame = [this]() {
+        if (!window.isOpen()) { emscripten_cancel_main_loop(); return; }
+        float dt = std::min(browserClock.restart().asSeconds(), 0.05f);
+        processEvents();
+        if (!window.isOpen()) { emscripten_cancel_main_loop(); return; }
+        if (gameState == GameState::Playing) {
+            update(dt); handleCollisions(); handlePowerUpCollisions();
+            handleEnemyCollisions(); handleProjectileCollisions();
+            handleGoalCollision(); updateCamera();
+        }
         render();
-    }
+    };
+    browserClock.restart();
+    emscripten_set_main_loop([](){ browserFrame(); }, 0, 1);
+#else
+    while (window.isOpen()) frame();
+#endif
 }
 
 // ============================================================
